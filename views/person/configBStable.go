@@ -27,7 +27,7 @@ func OperateEventsDelete(this js.Value, args []js.Value) interface{} {
 	row := args[2]
 	person := Person{Person: &models.Person{}}.FromJsJSONValue(row).(Person)
 
-	jquery.Jq(fmt.Sprintf("button#delete%d", person.PersonID)).On("click", js.FuncOf(func(this js.Value, args []js.Value) interface{} {
+	jquery.Jq(fmt.Sprintf("button#delete%d", *person.PersonID)).On("click", js.FuncOf(func(this js.Value, args []js.Value) interface{} {
 
 		url := fmt.Sprintf("%speople/%d", BackProxyPath, *person.PersonID)
 		method := "delete"

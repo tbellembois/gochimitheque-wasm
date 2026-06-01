@@ -41,6 +41,7 @@ func Select2StoreLocationAjaxData(this js.Value, args []js.Value) interface{} {
 		Offset:                offset,
 		Page:                  page,
 		Limit:                 limit,
+		Order:                 "entity.entity_name",
 	}.ToJsValue()
 
 }
