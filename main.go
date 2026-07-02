@@ -266,6 +266,7 @@ func main() {
 
 	// Test.
 	js.Global().Set("Test", js.FuncOf(Test))
+	js.Global().Set("Backend_versionInfo", js.FuncOf(about.Backend_versionInfo))
 
 	// Global functions.
 	js.Global().Set("Utils_closeEdit", js.FuncOf(jsutils.CloseEdit))
