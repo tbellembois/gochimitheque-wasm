@@ -33,7 +33,7 @@ func OperateEventsBookmark(this js.Value, args []js.Value) interface{} {
 	globals.CurrentProduct = Product{Product: &models.Product{}}.ProductFromJsJSONValue(row)
 
 	url := fmt.Sprintf("%sbookmarks/%d", BackProxyPath, *globals.CurrentProduct.ProductID)
-	method := "get"
+	method := "put"
 
 	done := func(data js.Value, textStatus string, jqXHR js.Value) {
 
@@ -2203,7 +2203,11 @@ func Biofy() {
 
 func ShowIfAuthorizedActionButtons(this js.Value, args []js.Value) interface{} {
 
-	jquery.Jq(".bookmark").FadeIn()
+	// Anyone who reads the products may bookmark one.
+	jsutils.HasPermission("bookmarks", "", "put", func() {
+		jquery.Jq(".bookmark").FadeIn()
+	}, func() {
+	})
 	jsutils.HasPermission("storages", "", "post", func() {
 		jquery.Jq(".store").FadeIn()
 	}, func() {

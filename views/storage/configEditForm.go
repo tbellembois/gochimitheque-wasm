@@ -5,6 +5,7 @@ package storage
 import (
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"strconv"
 	"syscall/js"
 	"time"
@@ -116,10 +117,10 @@ func SaveBorrowing(this js.Value, args []js.Value) interface{} {
 	}
 
 	ajaxURL = fmt.Sprintf("%sborrows/%d?borrower_id=%d", BackProxyPath, *s.StorageID, borrower_id)
-	ajaxMethod = "get"
+	ajaxMethod = "put"
 
 	if borrowing_comment != nil {
-		ajaxURL += fmt.Sprintf("&borrowing_comment=%s", *borrowing_comment)
+		ajaxURL += "&borrowing_comment=" + url.QueryEscape(*borrowing_comment)
 	}
 
 	ajax.Ajax{

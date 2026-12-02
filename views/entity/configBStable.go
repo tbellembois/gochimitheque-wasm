@@ -347,12 +347,15 @@ func ShowIfAuthorizedActionButtons(this js.Value, args []js.Value) interface{} {
 		if button.Class().Contains("store_locations") {
 			entityId := button.GetAttribute("eid")
 
-			jsutils.HasPermission("store_locations", entityId, "get", func() {
-				jquery.Jq("#store_locations" + entityId).FadeIn()
-			}, func() {
-			})
-			jsutils.HasPermission("people", entityId, "get", func() {
+			// The backend has no rule for the store locations or the people of
+			// an entity: the members of the entity read its people, and the
+			// store locations are read with the storages of an entity.
+			jsutils.HasPermission("entities", entityId, "get", func() {
 				jquery.Jq("#members" + entityId).FadeIn()
+				jsutils.HasPermission("store_locations", "", "get", func() {
+					jquery.Jq("#store_locations" + entityId).FadeIn()
+				}, func() {
+				})
 			}, func() {
 			})
 			jsutils.HasPermission("entities", entityId, "put", func() {

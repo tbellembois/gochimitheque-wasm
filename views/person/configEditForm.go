@@ -22,162 +22,49 @@ import (
 	"honnef.co/go/js/dom/v2"
 )
 
-// populatePermission checks the permissions checkboxes in the person edition page
+// populatePermission checks the permissions radios in the person edition page.
+//
+// The permissions are (see PERMISSIONS.md of the backend):
+//   - w on the products, without entity;
+//   - r on the rproducts (restricted products), without entity;
+//   - r or w on the storages of an entity.
+//
+// Reading the products is the default of the members, not a permission.
 func populatePermission(permissions []types.Permission, managedEntitiesIds map[int64]string) {
-
-	for _, p := range permissions {
-		js.Global().Get("console").Call("log", fmt.Sprintf("%#v", *p.Permission))
-	}
-	for key, value := range managedEntitiesIds {
-		js.Global().Get("console").Call("log", fmt.Sprintf("%#v %#v", key, value))
-
-	}
 
 	Doc := dom.GetWindow().Document()
 
+	check := func(id string) {
+		if input := Doc.GetElementByID(id); input != nil {
+			input.(*dom.HTMLInputElement).SetChecked(true)
+		}
+	}
+
 	// unchecking all permissions
 	for _, e := range Doc.GetElementsByClassName("perm") {
-		// js.Global().Get("console").Call("log", fmt.Sprintf("1 %#v", e))
 		e.(*dom.HTMLInputElement).RemoveAttribute("checked")
 	}
 
 	// setting all permissions at none by defaut
 	for _, e := range Doc.GetElementsByClassName("permn") {
-		// js.Global().Get("console").Call("log", fmt.Sprintf("2%#v", e))
 		e.(*dom.HTMLInputElement).SetChecked(true)
 	}
+	// the members read the products
+	check("permrproducts-1")
 
-	// then setting up new permissions
+	// then setting up the person permissions
 	for _, p := range permissions {
 
-		// js.Global().Get("console").Call("log", fmt.Sprintf("%#v", p))
-
-		pentityid := ""
-		if p.PermissionEntity != nil {
-			pentityid = strconv.Itoa(int(*p.PermissionEntity))
+		switch {
+		case p.PermissionItem == "products" && p.PermissionName == "w":
+			check("permwproducts-1")
+		case p.PermissionItem == "rproducts" && p.PermissionName == "r":
+			check("permrrproducts-1")
+		case p.PermissionItem == "storages" && p.PermissionEntity != nil:
 			if _, ok := managedEntitiesIds[*p.PermissionEntity]; ok {
 				continue
 			}
-		}
-
-		switch p.PermissionItem {
-		case "products":
-			switch p.PermissionName {
-			case "w", "all", "Write", "All":
-				if pentityid == "" {
-					for _, e := range Doc.GetElementsByClassName("permwproducts") {
-						e.(*dom.HTMLInputElement).SetChecked(true)
-					}
-				} else {
-					input := Doc.GetElementByID("permw" + p.PermissionItem + pentityid)
-					if input != nil {
-						input.(*dom.HTMLInputElement).SetChecked(true)
-					}
-				}
-			case "r", "Read":
-				if pentityid == "" {
-					for _, e := range Doc.GetElementsByClassName("permrproducts") {
-						// avoid selecting r if w is already selected
-						eid := e.GetAttribute("entity_id")
-						if !Doc.GetElementByID("permw" + p.PermissionItem + eid).(*dom.HTMLInputElement).Checked() {
-							e.(*dom.HTMLInputElement).SetChecked(true)
-						}
-					}
-				} else {
-					// avoid selecting r if w is already selected
-					if !Doc.GetElementByID("permw" + p.PermissionItem + pentityid).(*dom.HTMLInputElement).Checked() {
-						Doc.GetElementByID("permr" + p.PermissionItem + pentityid).(*dom.HTMLInputElement).SetChecked(true)
-					}
-				}
-			case "n", "None":
-				if pentityid == "" {
-					for _, e := range Doc.GetElementsByClassName("permnproducts") {
-						e.(*dom.HTMLInputElement).SetChecked(true)
-					}
-				} else {
-					Doc.GetElementByID("permn" + p.PermissionItem + pentityid).(*dom.HTMLInputElement).SetChecked(true)
-				}
-			}
-		case "rproducts":
-			switch p.PermissionName {
-			case "w", "all", "Write", "All":
-				if pentityid == "" {
-					// for _, e := range Doc.GetElementsByClassName("permwrproducts") {
-					for _, e := range Doc.GetElementsByClassName("permrrproducts") {
-						e.(*dom.HTMLInputElement).SetChecked(true)
-					}
-				} else {
-					input := Doc.GetElementByID("permw" + p.PermissionItem + pentityid)
-					if input != nil {
-						input.(*dom.HTMLInputElement).SetChecked(true)
-					}
-				}
-			case "r", "Read":
-				if pentityid == "" {
-					for _, e := range Doc.GetElementsByClassName("permrrproducts") {
-						// avoid selecting r if w is already selected
-						e.(*dom.HTMLInputElement).SetChecked(true)
-						// eid := e.GetAttribute("entity_id")
-						// if !Doc.GetElementByID("permw" + p.PermissionItem + eid).(*dom.HTMLInputElement).Checked() {
-						// 	e.(*dom.HTMLInputElement).SetChecked(true)
-						// }
-					}
-				} else {
-					// avoid selecting r if w is already selected
-					Doc.GetElementByID("permr" + p.PermissionItem + pentityid).(*dom.HTMLInputElement).SetChecked(true)
-					// if !Doc.GetElementByID("permw" + p.PermissionItem + pentityid).(*dom.HTMLInputElement).Checked() {
-					// 	Doc.GetElementByID("permr" + p.PermissionItem + pentityid).(*dom.HTMLInputElement).SetChecked(true)
-					// }
-				}
-			case "n", "None":
-				if pentityid == "" {
-					for _, e := range Doc.GetElementsByClassName("permnrproducts") {
-						e.(*dom.HTMLInputElement).SetChecked(true)
-					}
-				} else {
-					Doc.GetElementByID("permn" + p.PermissionItem + pentityid).(*dom.HTMLInputElement).SetChecked(true)
-				}
-			}
-		case "storages":
-			switch p.PermissionName {
-			case "w", "all", "Write", "All":
-				if pentityid == "" {
-					for _, e := range Doc.GetElementsByClassName("permwstorages") {
-						e.(*dom.HTMLInputElement).SetChecked(true)
-					}
-				} else {
-					Doc.GetElementByID("permw" + p.PermissionItem + pentityid).(*dom.HTMLInputElement).SetChecked(true)
-				}
-			case "r", "Read":
-				if pentityid == "" {
-					for _, e := range Doc.GetElementsByClassName("permrstorages") {
-						// avoid selecting r if w is already selected
-						eid := e.GetAttribute("entity_id")
-						if !Doc.GetElementByID("permw" + p.PermissionItem + eid).(*dom.HTMLInputElement).Checked() {
-							e.(*dom.HTMLInputElement).SetChecked(true)
-						}
-					}
-				} else {
-					// avoid selecting r if w is already selected
-					if !Doc.GetElementByID("permw" + p.PermissionItem + pentityid).(*dom.HTMLInputElement).Checked() {
-						Doc.GetElementByID("permr" + p.PermissionItem + pentityid).(*dom.HTMLInputElement).SetChecked(true)
-					}
-				}
-			}
-		case "all", "All":
-			switch p.PermissionName {
-			case "w", "all", "Write", "All":
-				if pentityid == "" {
-					// super admin (if "all")
-					for _, e := range Doc.GetElementsByClassName("permw") {
-						e.(*dom.HTMLInputElement).SetChecked(true)
-					}
-				}
-			case "r", "Read":
-				for _, e := range Doc.GetElementsByClassName("permr") {
-					e.(*dom.HTMLInputElement).SetChecked(true)
-				}
-			}
+			check(fmt.Sprintf("perm%sstorages%d", p.PermissionName, *p.PermissionEntity))
 		}
 	}
 
@@ -437,8 +324,12 @@ func SavePerson(this js.Value, args []js.Value) interface{} {
 		person.Entities = append(person.Entities, entity)
 	}
 
+	// Admins and managers have no permission: their rights come from their
+	// role. A person with no entity has no permission either.
+	isManager := jquery.Jq("form#person option.manageentities").Object.Length() > 0
+
 	permissions := jquery.Jq("div#content input[type=radio]:checked").Object
-	for i := 0; i < permissions.Length(); i++ {
+	for i := 0; i < permissions.Length() && !isManager && len(person.Entities) > 0; i++ {
 		permission := &models.Permission{}
 
 		permission.PermissionName = permissions.Index(i).Call("getAttribute", "perm_name").String()
@@ -453,6 +344,23 @@ func SavePerson(this js.Value, args []js.Value) interface{} {
 		_entity_id_64 := int64(_entity_id)
 		if _entity_id_64 != -1 {
 			permission.PermissionEntity = &_entity_id_64
+		}
+
+		// Only the permissions accepted by the backend: w on the products,
+		// r on the rproducts, and r or w on the storages of an entity.
+		// "n" (none) and r on the products (the members default) are not
+		// permissions.
+		valid := false
+		switch permission.PermissionItem {
+		case "products":
+			valid = permission.PermissionName == "w" && permission.PermissionEntity == nil
+		case "rproducts":
+			valid = permission.PermissionName == "r" && permission.PermissionEntity == nil
+		case "storages":
+			valid = (permission.PermissionName == "r" || permission.PermissionName == "w") && permission.PermissionEntity != nil
+		}
+		if !valid {
+			continue
 		}
 
 		person.Permissions = append(person.Permissions, permission)
