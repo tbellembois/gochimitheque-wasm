@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/url"
 	"strconv"
+	"strings"
 	"syscall/js"
 )
 
@@ -181,10 +182,13 @@ func (q QueryFilter) ToRawQuery() string {
 	if q.Storage != "" {
 		values.Set("storage", q.Storage)
 	}
+	// The backend reads id lists as comma separated values.
 	if len(q.Storages) > 0 {
-		for _, storage := range q.Storages {
-			values.Add("ids", strconv.Itoa(storage))
+		ids := make([]string, len(q.Storages))
+		for i, storage := range q.Storages {
+			ids[i] = strconv.Itoa(storage)
 		}
+		values.Set("storages", strings.Join(ids, ","))
 	}
 	if q.Supplier != "" {
 		values.Set("supplier", q.Supplier)
@@ -217,33 +221,17 @@ func (q QueryFilter) ToRawQuery() string {
 		values.Set("category", q.Category)
 	}
 	if len(q.HazardStatements) > 0 {
-		hs_ids := ""
-		for _, hs := range q.HazardStatements {
-			hs_ids = hs + ","
-		}
-		values.Set("hazard_statements", hs_ids)
+		values.Set("hazard_statements", strings.Join(q.HazardStatements, ","))
 	}
 	if len(q.PrecautionaryStatements) > 0 {
-		ps_ids := ""
-		for _, ps := range q.PrecautionaryStatements {
-			ps_ids = ps + ","
-		}
-		values.Set("precautionary_statements", ps_ids)
+		values.Set("precautionary_statements", strings.Join(q.PrecautionaryStatements, ","))
 
 	}
 	if len(q.Symbols) > 0 {
-		symbol_ids := ""
-		for _, s := range q.Symbols {
-			symbol_ids = s + ","
-		}
-		values.Set("symbols", symbol_ids)
+		values.Set("symbols", strings.Join(q.Symbols, ","))
 	}
 	if len(q.Tags) > 0 {
-		tag_ids := ""
-		for _, tag := range q.Tags {
-			tag_ids = tag + ","
-		}
-		values.Set("tags", tag_ids)
+		values.Set("tags", strings.Join(q.Tags, ","))
 	}
 
 	if q.UnitType != "" {

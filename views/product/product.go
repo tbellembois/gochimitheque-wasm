@@ -6,6 +6,8 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"html"
+	"html/template"
 	"net/url"
 	"reflect"
 	"regexp"
@@ -44,7 +46,7 @@ func LinearToEmpirical(this js.Value, args []js.Value) interface{} {
 		return ""
 	}
 
-	select2LinearFormula2 := url.QueryEscape(select2LinearFormula[0].Text)
+	select2LinearFormula2 := url.PathEscape(select2LinearFormula[0].Text)
 
 	// ajaxData := struct {
 	// 	EmpiricalFormula string `json:"empirical_formula"`
@@ -1025,7 +1027,7 @@ func PubchemGetProductByName(this js.Value, args []js.Value) interface{} {
 	`)
 
 	ajax.Ajax{
-		URL:    BackProxyPath + "products/pubchemgetproductbyname/" + name,
+		URL:    BackProxyPath + "products/pubchemgetproductbyname/" + url.PathEscape(name),
 		Method: "get",
 		Done: func(data js.Value, textStatus string, jqXHR js.Value) {
 
@@ -1036,7 +1038,7 @@ func PubchemGetProductByName(this js.Value, args []js.Value) interface{} {
 			if pubchemProduct.Cas != nil {
 
 				ajax.Ajax{
-					URL:    BackProxyPath + "products?cas_number_string=" + *pubchemProduct.Cas,
+					URL:    BackProxyPath + "products?cas_number_string=" + url.QueryEscape(*pubchemProduct.Cas),
 					Method: "get",
 					Done: func(data js.Value, textStatus string, jqXHR js.Value) {
 						var (
@@ -1338,7 +1340,7 @@ func PubchemSearch(this js.Value, args []js.Value) interface{} {
 	`)
 
 	ajax.Ajax{
-		URL:    BackProxyPath + "products/pubchemautocomplete/" + search,
+		URL:    BackProxyPath + "products/pubchemautocomplete/" + url.PathEscape(search),
 		Method: "get",
 		Done: func(data js.Value, textStatus string, jqXHR js.Value) {
 
@@ -1355,7 +1357,7 @@ func PubchemSearch(this js.Value, args []js.Value) interface{} {
 			jquery.Jq("#pubchemcompoundcontent").Empty()
 
 			for _, compound := range autocomplete.DictionaryTerms.Compound {
-				jquery.Jq("#pubchemcompoundcontent").Append(`<div class="row"><div class="col-sm-auto mx-auto"><a href="#" onclick="Product_pubchemGetProductByName('` + compound + `')">` + compound + `</a></div></div>`)
+				jquery.Jq("#pubchemcompoundcontent").Append(`<div class="row"><div class="col-sm-auto mx-auto"><a href="#" onclick="Product_pubchemGetProductByName('` + html.EscapeString(template.JSEscapeString(compound)) + `')">` + html.EscapeString(compound) + `</a></div></div>`)
 			}
 
 		},

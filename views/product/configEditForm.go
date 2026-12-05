@@ -374,9 +374,8 @@ func SaveProduct(this js.Value, args []js.Value) interface{} {
 		globals.CurrentProduct.ProductID = &_product_id_64
 	}
 
-	if jquery.Jq("input#showchem:checked").Object.Length() > 0 {
-		globals.CurrentProduct.ProductType = "chem"
-	}
+	// product_type is required by the backend: chem by default.
+	globals.CurrentProduct.ProductType = "chem"
 	if jquery.Jq("input#showbio:checked").Object.Length() > 0 {
 		globals.CurrentProduct.ProductType = "bio"
 	}
