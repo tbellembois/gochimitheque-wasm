@@ -294,7 +294,12 @@ func SavePerson(this js.Value, args []js.Value) interface{} {
 		return nil
 	}
 
-	person = &Person{Person: &models.Person{}}
+	// Empty (not nil) slices: they are marshalled as [] and not null, the
+	// backend requires both lists (an empty list removes them).
+	person = &Person{Person: &models.Person{
+		Entities:    []*models.Entity{},
+		Permissions: []*models.Permission{},
+	}}
 
 	if jquery.Jq("input#person_id").GetVal().Truthy() {
 		var _person_id int
