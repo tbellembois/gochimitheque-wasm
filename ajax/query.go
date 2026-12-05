@@ -80,11 +80,39 @@ type QueryFilter struct {
 
 	Search string `json:"search,omitempty"`
 	Page   int    `json:"page,omitempty"`
-	Sort   string `json:"sort,omitempty"`
+	// OrderBy is the column to sort by (backend "order_by").
+	// Bootstrap-table names it "sort": see UnmarshalJSON.
+	OrderBy string `json:"order_by,omitempty"`
+	// Order is the sort direction, "asc" or "desc" (backend "order").
 	Order  string `json:"order,omitempty"`
 	Offset int    `json:"offset,omitempty"`
 	Limit  int    `json:"limit,omitempty"`
 	Id     int    `json:"id,omitempty"`
+}
+
+// UnmarshalJSON reads a QueryFilter, also accepting the
+// bootstrap-table "sort" parameter as the OrderBy column.
+func (q *QueryFilter) UnmarshalJSON(data []byte) error {
+
+	type queryFilterAlias QueryFilter
+
+	aux := struct {
+		*queryFilterAlias
+		Sort string `json:"sort,omitempty"`
+	}{
+		queryFilterAlias: (*queryFilterAlias)(q),
+	}
+
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+
+	if q.OrderBy == "" {
+		q.OrderBy = aux.Sort
+	}
+
+	return nil
+
 }
 
 // QueryFilterFromJsJSONValue converts a JS JSON into a
@@ -130,10 +158,11 @@ func (q QueryFilter) ToRawQuery() string {
 	// js.Global().Get("console").Call("log", fmt.Sprintf("%#v", q))
 
 	values := url.Values{}
-	if q.Sort != "" {
-		values.Set("order_by", q.Sort)
+	if q.OrderBy != "" {
+		values.Set("order_by", q.OrderBy)
 	}
-	if q.Order != "" {
+	// The backend accepts only "asc" or "desc".
+	if q.Order == "asc" || q.Order == "desc" {
 		values.Set("order", q.Order)
 	}
 	if q.Search != "" {

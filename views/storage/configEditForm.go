@@ -52,20 +52,24 @@ func SaveBorrowing(this js.Value, args []js.Value) interface{} {
 		err                 error
 	)
 
-	if !validate.NewValidate(jquery.Jq("#borrowing"), nil).Valid() {
-		return nil
-	}
-
 	if len(args) > 0 {
-		// When clicking on the "save" button
-		// of the borrowing modal.
+		// When coming from Storage_operateEventsBorrow (unborrow):
+		// the borrowing is the one of the table row. The backend
+		// requires its current borrower to return the storage, so
+		// the borrowing modal (which may hold values from a previous
+		// borrow) must not be read.
 
 		row := args[2]
 		globals.CurrentStorage = Storage{Storage: &models.Storage{}}.FromJsJSONValue(row)
 		s = &globals.CurrentStorage
 
 	} else {
-		// When coming from Storage_operateEventsBorrow (unborrow).
+		// When clicking on the "save" button
+		// of the borrowing modal.
+
+		if !validate.NewValidate(jquery.Jq("#borrowing"), nil).Valid() {
+			return nil
+		}
 
 		var storageId int
 
@@ -81,40 +85,39 @@ func SaveBorrowing(this js.Value, args []js.Value) interface{} {
 		var storageIdInt int64 = int64(storageId)
 		s.StorageID = &storageIdInt
 
-	}
+		if jquery.Jq("textarea#borrowing_comment").GetVal().Truthy() {
 
-	if jquery.Jq("textarea#borrowing_comment").GetVal().Truthy() {
+			var _comment = jquery.Jq("textarea#borrowing_comment").GetVal().String()
+			s.Borrowing.BorrowingComment = &_comment
 
-		var _comment = jquery.Jq("textarea#borrowing_comment").GetVal().String()
-		s.Borrowing.BorrowingComment = &_comment
-
-	}
-
-	select2Borrower := select2.NewSelect2(jquery.Jq("select#borrower"), nil)
-	if len(select2Borrower.Select2Data()) > 0 {
-
-		select2ItemBorrower := select2Borrower.Select2Data()[0]
-		s.Borrowing.Borrower = models.Person{}
-
-		var _person_id int
-		if _person_id, err = strconv.Atoi(select2ItemBorrower.Id); err != nil {
-			fmt.Println(err)
-			return nil
 		}
-		var _person_id_64 int64 = int64(_person_id)
-		s.Borrowing.Borrower.PersonID = &_person_id_64
-		s.Borrowing.Borrower.PersonEmail = select2ItemBorrower.Text
+
+		select2Borrower := select2.NewSelect2(jquery.Jq("select#borrower"), nil)
+		if len(select2Borrower.Select2Data()) > 0 {
+
+			select2ItemBorrower := select2Borrower.Select2Data()[0]
+			s.Borrowing.Borrower = models.Person{}
+
+			var _person_id int
+			if _person_id, err = strconv.Atoi(select2ItemBorrower.Id); err != nil {
+				fmt.Println(err)
+				return nil
+			}
+			var _person_id_64 int64 = int64(_person_id)
+			s.Borrowing.Borrower.PersonID = &_person_id_64
+			s.Borrowing.Borrower.PersonEmail = select2ItemBorrower.Text
+
+		}
 
 	}
 
-	var borrowing_comment *string
-	if s.Borrowing.BorrowingComment != nil {
-		borrowing_comment = s.Borrowing.BorrowingComment
+	if s.StorageID == nil || s.Borrowing == nil || s.Borrowing.Borrower.PersonID == nil {
+		jsutils.DisplayGenericErrorMessage()
+		return nil
 	}
-	var borrower_id int64
-	if s.Borrowing != nil {
-		borrower_id = *s.Borrowing.Borrower.PersonID
-	}
+
+	borrowing_comment := s.Borrowing.BorrowingComment
+	borrower_id := *s.Borrowing.Borrower.PersonID
 
 	ajaxURL = fmt.Sprintf("%sborrows/%d?borrower_id=%d", BackProxyPath, *s.StorageID, borrower_id)
 	ajaxMethod = "put"
@@ -366,7 +369,8 @@ func SaveStorage(this js.Value, args []js.Value) any {
 		globals.CurrentStorage.StorageToDestroy = true
 	}
 
-	var nb_items int
+	// The backend refuses nb_items=0: one storage by default.
+	nb_items := 1
 	if jquery.Jq("input#storage_nbitem").GetVal().Truthy() {
 		if nb_items, err = strconv.Atoi(jquery.Jq("input#storage_nbitem").GetVal().String()); err != nil {
 			fmt.Println(err)

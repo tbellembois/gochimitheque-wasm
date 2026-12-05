@@ -118,7 +118,7 @@ func OperateEventsOStorages(this js.Value, args []js.Value) interface{} {
 	row := args[2]
 	globals.CurrentProduct = Product{Product: &models.Product{}}.ProductFromJsJSONValue(row)
 
-	url := fmt.Sprintf("%sstorages/others?product=%d", BackProxyPath, globals.CurrentProduct.ProductID)
+	url := fmt.Sprintf("%sstorages/others?product=%d", BackProxyPath, *globals.CurrentProduct.ProductID)
 	method := "get"
 
 	done := func(data js.Value, textStatus string, jqXHR js.Value) {
@@ -181,11 +181,11 @@ func OperateEventsOStorages(this js.Value, args []js.Value) interface{} {
 
 			}
 
-			jquery.Jq(fmt.Sprintf("#ostorages-collapse-%d", globals.CurrentProduct.ProductID)).SetHtml(divEntity.OuterHTML())
+			jquery.Jq(fmt.Sprintf("#ostorages-collapse-%d", *globals.CurrentProduct.ProductID)).SetHtml(divEntity.OuterHTML())
 
 		}
 
-		jquery.Jq(fmt.Sprintf("#ostorages-collapse-%d", globals.CurrentProduct.ProductID)).Show()
+		jquery.Jq(fmt.Sprintf("#ostorages-collapse-%d", *globals.CurrentProduct.ProductID)).Show()
 
 	}
 	fail := func(data js.Value) {
@@ -363,14 +363,14 @@ func GetTableData(this js.Value, args []js.Value) interface{} {
 	row := args[0]
 	params := bstable.QueryParamsFromJsJSONValue(row)
 
-	if params.Data.Sort == "name.name_label" {
-		params.Data.Sort = "name"
+	if params.Data.OrderBy == "name.name_label" {
+		params.Data.OrderBy = "name"
 	}
-	if params.Data.Sort == "empirical_formula.empirical_formula_label" {
-		params.Data.Sort = "empirical_formula"
+	if params.Data.OrderBy == "empirical_formula.empirical_formula_label" {
+		params.Data.OrderBy = "empirical_formula"
 	}
-	if params.Data.Sort == "cas_number.cas_number_label" {
-		params.Data.Sort = "cas_number"
+	if params.Data.OrderBy == "cas_number.cas_number_label" {
+		params.Data.OrderBy = "cas_number"
 	}
 	// jsutils.ConsoleLog(fmt.Sprintf("%#v", params))
 
@@ -2068,7 +2068,7 @@ func AddProducer(this js.Value, args []js.Value) interface{} {
 	}
 
 	ajax.Ajax{
-		URL:    ApplicationProxyPath + "products/producers",
+		URL:    BackProxyPath + "products/producers",
 		Method: "post",
 		Data:   dataBytes,
 		Done: func(data js.Value, textStatus string, jqXHR js.Value) {
@@ -2114,7 +2114,7 @@ func AddSupplier(this js.Value, args []js.Value) interface{} {
 	}
 
 	ajax.Ajax{
-		URL:    ApplicationProxyPath + "products/suppliers",
+		URL:    BackProxyPath + "products/suppliers",
 		Method: "post",
 		Data:   dataBytes,
 		Done: func(data js.Value, textStatus string, jqXHR js.Value) {
