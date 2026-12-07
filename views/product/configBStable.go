@@ -382,7 +382,8 @@ func GetTableData(this js.Value, args []js.Value) interface{} {
 			u, _ = url.Parse(BackProxyPath + "exportproducts")
 
 			params.Data.Offset = 0
-			params.Data.Limit = 999999999999999999
+			// No limit: all the rows.
+			params.Data.Limit = 0
 		} else {
 			u, _ = url.Parse(BackProxyPath + "products_old")
 

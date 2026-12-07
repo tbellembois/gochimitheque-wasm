@@ -171,7 +171,10 @@ func (q QueryFilter) ToRawQuery() string {
 	}
 	values.Set("page", strconv.Itoa(q.Page))
 	values.Set("offset", strconv.Itoa(q.Offset))
-	values.Set("limit", strconv.Itoa(q.Limit))
+	// No limit: all the rows (limit=0 would return none).
+	if q.Limit > 0 {
+		values.Set("limit", strconv.Itoa(q.Limit))
+	}
 	if q.Id != 0 {
 		values.Set("id", strconv.Itoa(q.Id))
 	}
