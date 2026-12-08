@@ -329,12 +329,23 @@ func SavePerson(this js.Value, args []js.Value) interface{} {
 		person.Entities = append(person.Entities, entity)
 	}
 
-	// Admins and managers have no permission: their rights come from their
-	// role. A person with no entity has no permission either.
-	isManager := jquery.Jq("form#person option.manageentities").Object.Length() > 0
+	// A manager's rights on the products and on their managed entities come
+	// from their role: they only have storages permissions, on the entities
+	// they do not manage. A person with no entity has no permission.
+	managedEntityIds := map[int64]bool{}
+	managedEntities := jquery.Jq("form#person option.manageentities").Object
+	for i := 0; i < managedEntities.Length(); i++ {
+		var _managed_entity_id int
+		if _managed_entity_id, err = strconv.Atoi(managedEntities.Index(i).Call("getAttribute", "value").String()); err != nil {
+			fmt.Println("managed_entity_id:" + err.Error())
+			return nil
+		}
+		managedEntityIds[int64(_managed_entity_id)] = true
+	}
+	isManager := len(managedEntityIds) > 0
 
 	permissions := jquery.Jq("div#content input[type=radio]:checked").Object
-	for i := 0; i < permissions.Length() && !isManager && len(person.Entities) > 0; i++ {
+	for i := 0; i < permissions.Length() && len(person.Entities) > 0; i++ {
 		permission := &models.Permission{}
 
 		permission.PermissionName = permissions.Index(i).Call("getAttribute", "perm_name").String()
@@ -358,11 +369,11 @@ func SavePerson(this js.Value, args []js.Value) interface{} {
 		valid := false
 		switch permission.PermissionItem {
 		case "products":
-			valid = permission.PermissionName == "w" && permission.PermissionEntity == nil
+			valid = !isManager && permission.PermissionName == "w" && permission.PermissionEntity == nil
 		case "rproducts":
-			valid = permission.PermissionName == "r" && permission.PermissionEntity == nil
+			valid = !isManager && permission.PermissionName == "r" && permission.PermissionEntity == nil
 		case "storages":
-			valid = (permission.PermissionName == "r" || permission.PermissionName == "w") && permission.PermissionEntity != nil
+			valid = (permission.PermissionName == "r" || permission.PermissionName == "w") && permission.PermissionEntity != nil && !managedEntityIds[*permission.PermissionEntity]
 		}
 		if !valid {
 			continue
